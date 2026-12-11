@@ -37,3 +37,25 @@ node --test test/renovate.test.cjs
 npx --yes --package=renovate@44.198.0 renovate-config-validator \
   --no-global --strict renovate-config.json
 ```
+
+## Project pages
+
+Every project site is served from the single Pages deployment of
+[natalie-o-perret.github.io](https://github.com/natalie-o-perret/natalie-o-perret.github.io),
+at `https://natalie-o-perret.github.io/<repo>/`.
+
+A project builds its site with `actions/upload-pages-artifact`, then calls
+`reusable-publish-pages.yml`. It pushes the site to the `site/<repo>` branch of
+the site repo and starts its deployment, which serves every `site/*` branch
+under `/<repo>/`.
+
+```yaml
+publish:
+  needs: build
+  uses: natalie-o-perret/.github/.github/workflows/reusable-publish-pages.yml@main
+  secrets:
+    PAGES_TOKEN: ${{ secrets.PAGES_TOKEN }}
+```
+
+`PAGES_TOKEN` is a fine-grained token limited to the site repo, with read and write
+access to contents and actions. Pages stays disabled in the project repositories.

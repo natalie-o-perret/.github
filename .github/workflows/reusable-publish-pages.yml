@@ -1,0 +1,42 @@
+name: reusable - cd - publish pages
+# Publishes this run's `github-pages` artifact to natalie-o-perret.github.io/<repo>/.
+# The site repo serves every project from one Pages deployment.
+on:
+  workflow_call:
+    secrets:
+      PAGES_TOKEN:
+        description: Fine-grained token with contents and actions write on natalie-o-perret.github.io
+        required: true
+jobs:
+  publish:
+    name: publish to natalie-o-perret.github.io
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: {}
+    env:
+      PAGES_REPO: natalie-o-perret/natalie-o-perret.github.io
+      BRANCH: site/${{ github.event.repository.name }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/artifact
+      - name: push ${{ env.BRANCH }}
+        env:
+          GH_TOKEN: ${{ secrets.PAGES_TOKEN }}
+          SOURCE: ${{ github.repository }}@${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          site="$RUNNER_TEMP/site"
+          mkdir "$site"
+          tar -xf "$RUNNER_TEMP/artifact/artifact.tar" -C "$site"
+          cd "$site"
+          git init -q -b "$BRANCH"
+          git add -A
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -qm "publish $SOURCE"
+          git push -q --force "https://x-access-token:$GH_TOKEN@github.com/$PAGES_REPO.git" "HEAD:refs/heads/$BRANCH"
+      - name: deploy the site repo
+        env:
+          GH_TOKEN: ${{ secrets.PAGES_TOKEN }}
+        run: gh workflow run gh-pages.yml -R "$PAGES_REPO" --ref main
